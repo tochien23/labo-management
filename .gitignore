@@ -39,4 +39,6 @@ Thumbs.db
 packages/shared/node_modules/
 
 .env.example
+# Allow .env.production.example (no real secrets, placeholders only)
+.env.production.example
 

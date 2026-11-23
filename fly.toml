@@ -1,0 +1,45 @@
+# fly.toml — Fly.io config cho NestJS API
+# Thay "labo-management-api" bằng tên app thực tế của bạn
+
+app = "labo-management-api"
+primary_region = "sin"   # Singapore — gần Việt Nam nhất
+
+[build]
+  dockerfile = "apps/api/Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  API_PORT = "3001"
+  # MINIO_* vars omitted — file storage not yet implemented
+
+# Fly.io tự inject PORT=8080 — main.ts đã xử lý PORT env var
+
+[[services]]
+  protocol    = "tcp"
+  internal_port = 3001
+
+  [[services.ports]]
+    port     = 80
+    handlers = ["http"]
+
+  [[services.ports]]
+    port     = 443
+    handlers = ["tls", "http"]
+
+  [services.concurrency]
+    type       = "connections"
+    hard_limit = 25
+    soft_limit = 20
+
+  [[services.http_checks]]
+    interval       = 30000   # 30s
+    timeout        = 5000
+    grace_period   = "10s"
+    method         = "GET"
+    path           = "/health"
+    protocol       = "http"
+    restart_limit  = 3
+
+[metrics]
+  port = 9091
+  path = "/metrics"

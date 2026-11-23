@@ -10,8 +10,10 @@ import { StockModule } from './stock/stock.module';
 import { ReportsModule } from './reports/reports.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { CustomersModule } from './customers/customers.module';
+import { HealthController } from './health.controller';
 
 @Module({
+  controllers: [HealthController],
   imports: [
     // Config
     ConfigModule.forRoot({ isGlobal: true }),
@@ -27,6 +29,20 @@ import { CustomersModule } from './customers/customers.module';
             database: config.get<string>('DATABASE_SQLITE_FILE', 'labo.sqlite'),
             entities: [__dirname + '/**/*.entity{.ts,.js}'],
             synchronize: true,
+            logging: false,
+          };
+        }
+        // Support DATABASE_URL or full connection string in DATABASE_HOST
+        const databaseUrl = config.get<string>('DATABASE_URL') || 
+          (config.get<string>('DATABASE_HOST')?.startsWith('postgres') ? config.get<string>('DATABASE_HOST') : undefined);
+        if (databaseUrl) {
+          return {
+            type: 'postgres',
+            url: databaseUrl,
+            ssl: { rejectUnauthorized: false }, // Required for Neon / cloud providers
+            entities: [__dirname + '/**/*.entity{.ts,.js}'],
+            migrations: [__dirname + '/database/migrations/*{.ts,.js}'],
+            synchronize: false,
             logging: false,
           };
         }
@@ -47,14 +63,21 @@ import { CustomersModule } from './customers/customers.module';
     }),
 
     // Queue: Redis BullMQ
+    // Supports REDIS_URL (Upstash TLS) or individual REDIS_HOST/PORT
     BullModule.forRootAsync({
       imports: [ConfigModule],
-      useFactory: (config: ConfigService) => ({
-        redis: {
-          host: config.get('REDIS_HOST', 'localhost'),
-          port: config.get<number>('REDIS_PORT', 6379),
-        },
-      }),
+      useFactory: (config: ConfigService) => {
+        const redisUrl = config.get<string>('REDIS_URL');
+        if (redisUrl) {
+          return { url: redisUrl };
+        }
+        return {
+          redis: {
+            host: config.get('REDIS_HOST', 'localhost'),
+            port: config.get<number>('REDIS_PORT', 6379),
+          },
+        };
+      },
       inject: [ConfigService],
     }),
 

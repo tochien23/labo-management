@@ -1,39 +1,15 @@
 import 'reflect-metadata';
-import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcrypt';
-import * as dotenv from 'dotenv';
+import AppDataSource from './data-source';
 import { User } from './entities/user.entity';
 import { Customer } from './entities/customer.entity';
 import { Material } from '../stock/entities/material.entity';
 import { UserRole } from '@labo/shared';
 
-dotenv.config();
-
-const dbType = process.env.DATABASE_TYPE || 'postgres';
-
-const AppDataSource = new DataSource(
-  dbType === 'sqlite'
-    ? {
-        type: 'sqlite',
-        database: process.env.DATABASE_SQLITE_FILE || 'labo.sqlite',
-        entities: [__dirname + '/../**/*.entity.ts'],
-        synchronize: true,
-      }
-    : {
-        type: 'postgres',
-        host: process.env.DATABASE_HOST || 'localhost',
-        port: Number(process.env.DATABASE_PORT) || 5432,
-        username: process.env.DATABASE_USER || 'labo',
-        password: process.env.DATABASE_PASSWORD || 'labo_pass',
-        database: process.env.DATABASE_NAME || 'labo_db',
-        entities: [__dirname + '/../**/*.entity.ts'],
-        synchronize: true,
-      },
-);
-
 async function seed() {
   await AppDataSource.initialize();
-  console.log(`🌱 Seeding database (${dbType})...`);
+  console.log(`🌱 Synchronizing schema & Seeding database...`);
+  await AppDataSource.synchronize();
 
   // Users
   const userRepo = AppDataSource.getRepository(User);

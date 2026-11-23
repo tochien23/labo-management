@@ -1,0 +1,33 @@
+# Root-level .dockerignore — áp dụng khi fly deploy từ thư mục gốc
+node_modules
+apps/api/node_modules
+apps/web/node_modules
+packages/shared/node_modules
+
+dist
+apps/api/dist
+apps/web/dist
+apps/web/.next
+packages/shared/dist
+
+# Env files
+.env
+.env.local
+.env.*.local
+
+# Logs & coverage
+*.log
+coverage
+
+# Dev tools
+.git
+.github
+.vscode
+.idea
+
+# Web app không cần thiết cho API build
+apps/web/src
+apps/web/public
+apps/web/*.config.*
+apps/web/tailwind.config.ts
+apps/web/postcss.config.js
