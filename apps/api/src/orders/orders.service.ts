@@ -6,7 +6,7 @@ import { ProductionTask } from '../production/entities/production-task.entity';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
 import { NotificationsGateway } from '../notifications/notifications.gateway';
-import { OrderStatus, METAL_TEMPLATE, NON_METAL_TEMPLATE, OrderType } from '@labo/shared';
+import { OrderStatus, METAL_TEMPLATE, NON_METAL_TEMPLATE, MIXED_TEMPLATE, OrderType } from '@labo/shared';
 
 @Injectable()
 export class OrdersService {
@@ -39,7 +39,13 @@ export class OrdersService {
   }
 
   async create(dto: CreateOrderDto, managerId: string) {
-    const template = dto.type === OrderType.METAL ? METAL_TEMPLATE : NON_METAL_TEMPLATE;
+    const template =
+      dto.type === OrderType.MIXED
+        ? MIXED_TEMPLATE
+        : dto.type === OrderType.METAL
+        ? METAL_TEMPLATE
+        : NON_METAL_TEMPLATE;
+
     const codeObj = await this.getNextOrderCode();
     const orderCode = dto.order_code?.trim() || codeObj.next_code;
 
@@ -69,7 +75,6 @@ export class OrdersService {
       }),
     );
     await this.taskRepo.save(tasks);
-
     this.notificationsGateway.emitDashboardUpdate({ event: 'order_created', orderId: savedOrder.id });
     return this.findOne(savedOrder.id);
   }
@@ -150,7 +155,11 @@ export class OrdersService {
         address: order.customer.address,
       },
       product: {
-        type: order.type === OrderType.METAL ? 'Phục hình Kim loại' : 'Phục hình Toàn sứ / Không kim loại',
+        type: order.type === OrderType.METAL
+          ? 'Phục hình Kim loại'
+          : order.type === OrderType.MIXED
+          ? 'Hỗn hợp (Kim loại + Toàn sứ)'
+          : 'Phục hình Toàn sứ / Không kim loại',
         details: order.product_details,
         total_price: order.total_price,
         notes: order.notes,

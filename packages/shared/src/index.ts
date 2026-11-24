@@ -9,6 +9,8 @@ export enum UserRole {
 export enum OrderType {
   METAL = 'METAL',
   NON_METAL = 'NON_METAL',
+  /** Đơn hỗn hợp: có cả răng kim loại và toàn sứ trong cùng 1 ca */
+  MIXED = 'MIXED',
 }
 
 export enum OrderStatus {
@@ -140,5 +142,19 @@ export const NON_METAL_TEMPLATE: ProductionTemplate = {
     { order: 6, name: 'Mài sứ',       required_role: UserRole.TECHNICIAN, qc: false, description: 'Chỉnh khớp cắn và tiếp xúc kẽ' },
     { order: 7, name: 'Nướng bóng',   required_role: UserRole.TECHNICIAN, qc: true,  description: 'Nướng bóng Glaze và lên màu hiệu ứng' },
     { order: 8, name: 'Hoàn thành',   required_role: UserRole.MANAGER,    qc: true,  description: 'KCS nghiệm thu thành phẩm và xuất xưởng' },
+  ],
+};
+
+export const MIXED_TEMPLATE: ProductionTemplate = {
+  type: OrderType.MIXED,
+  steps: [
+    { order: 1, name: 'Kiểm tra mẫu',       required_role: UserRole.TECHNICIAN, qc: false, description: 'Kiểm tra đường hoàn tất, mẫu hàm và cùi răng các nhóm' },
+    { order: 2, name: 'Scan mẫu & CAD/CAM', required_role: UserRole.TECHNICIAN, qc: true,  description: 'Quét 3D và thiết kế CAD phay phôi cho nhóm răng toàn sứ' },
+    { order: 3, name: 'Sáp & Đúc kim loại', required_role: UserRole.TECHNICIAN, qc: true,  description: 'Điêu khắc sáp và đúc sườn hợp kim cho nhóm răng kim loại' },
+    { order: 4, name: 'Nung sứ & Nguội KL', required_role: UserRole.TECHNICIAN, qc: false, description: 'Nung kết tinh sườn Zirconia và mài chỉnh sườn kim loại' },
+    { order: 5, name: 'Đắp sứ',             required_role: UserRole.TECHNICIAN, qc: true,  description: 'Đắp bột sứ theo lớp men, ngà cho cả sườn kim loại và sườn sứ' },
+    { order: 6, name: 'Mài sứ',             required_role: UserRole.TECHNICIAN, qc: false, description: 'Mài chỉnh hình thể giải phẫu răng và tiếp xúc khớp cắn' },
+    { order: 7, name: 'Nướng bóng',         required_role: UserRole.TECHNICIAN, qc: true,  description: 'Nướng bóng Glaze bề mặt và kiểm định độ tương thích màu' },
+    { order: 8, name: 'Hoàn thành',         required_role: UserRole.MANAGER,    qc: true,  description: 'KCS nghiệm thu thành phẩm hỗn hợp và đóng hộp giao hàng' },
   ],
 };

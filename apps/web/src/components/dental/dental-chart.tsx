@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Trash2, Link2, Check, X, Maximize2, Save } from 'lucide-react';
+import { Trash2, Link2, Check, X, Maximize2, Save, AlertCircle } from 'lucide-react';
 
 export interface DentalBridge {
   from: number;
@@ -173,6 +173,7 @@ export function DentalChart({
   const [modalOpen, setModalOpen] = useState(false);
   const [mode, setMode] = useState<'single' | 'bridge'>('single');
   const [bridgeStart, setBridgeStart] = useState<number | null>(null);
+  const [bridgeError, setBridgeError] = useState<string | null>(null);
 
   const summary = useMemo(() => {
     const bridgeTeethSet = new Set<number>();
@@ -233,8 +234,9 @@ export function DentalChart({
         const isEndUpper = ALL_UPPER.includes(num);
 
         if (isStartUpper !== isEndUpper) {
-          alert('Cầu răng phải nằm trên cùng một hàm (Hàm trên hoặc Hàm dưới)!');
+          setBridgeError('Cầu răng phải nằm trên cùng một hàm (Hàm trên hoặc Hàm dưới)!');
           setBridgeStart(null);
+          setTimeout(() => setBridgeError(null), 3500);
           return;
         }
 
@@ -406,6 +408,13 @@ export function DentalChart({
           )}
         </div>
       </div>
+
+      {bridgeError && (
+        <div className="mb-2 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs px-3 py-2 rounded-lg flex items-center gap-2 animate-in fade-in transition">
+          <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+          <span>{bridgeError}</span>
+        </div>
+      )}
 
       {mode === 'bridge' && !readOnly && (
         <div className="mb-2 p-2 bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/60 rounded-lg text-xs text-sky-800 dark:text-sky-300 flex items-center justify-between">

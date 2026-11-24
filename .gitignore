@@ -42,3 +42,11 @@ packages/shared/node_modules/
 # Allow .env.production.example (no real secrets, placeholders only)
 .env.production.example
 
+PRODUCT.md  
+
+.agent
+.agents
+.impeccable
+.github/skills
+.github/agents
+.github/hooks

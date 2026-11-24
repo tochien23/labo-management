@@ -6,6 +6,7 @@ import { ordersApi } from '@/lib/api/orders';
 import { format } from 'date-fns';
 import { Printer, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { formatDentalTeeth } from '@/lib/dental-utils';
 
 export default function OrderPrintSlipPage() {
   const { id } = useParams<{ id: string }>();
@@ -87,7 +88,11 @@ export default function OrderPrintSlipPage() {
             <div className="mt-2">
               <p className="text-slate-500 uppercase font-bold text-[10px]">Loại phục hình</p>
               <p className="font-bold text-sky-800">
-                {order.type === 'METAL' ? 'Phục hình Kim loại' : 'Phục hình Toàn sứ (CAD/CAM)'}
+                {order.type === 'MIXED'
+                  ? 'Hỗn hợp (Kim loại + Toàn sứ)'
+                  : order.type === 'METAL'
+                  ? 'Phục hình Kim loại'
+                  : 'Phục hình Toàn sứ (CAD/CAM)'}
               </p>
             </div>
           </div>
@@ -100,9 +105,9 @@ export default function OrderPrintSlipPage() {
             <div>
               <span className="text-slate-500">Vị trí răng (FDI):</span>
               <p className="font-mono font-black text-sm text-slate-900">
-                {teeth.length ? teeth.join(', ') : 'Chưa ghi chú'}
+                {formatDentalTeeth(details) || (teeth.length ? teeth.join(', ') : 'Chưa ghi chú')}
               </p>
-              {details.bridges && details.bridges.length > 0 && (
+              {!details.items && details.bridges && details.bridges.length > 0 && (
                 <p className="text-[11px] text-sky-700 font-semibold mt-0.5">
                   Cầu: {details.bridges.map((b: any) => `${b.from}->${b.to}`).join(', ')}
                 </p>
@@ -111,7 +116,9 @@ export default function OrderPrintSlipPage() {
             <div>
               <span className="text-slate-500">Màu sứ (Shade):</span>
               <p className="font-mono font-black text-sm text-amber-700">
-                {details.shade || 'Tiêu chuẩn'}
+                {Array.isArray(details.items) && details.items.length > 0
+                  ? details.items.map((it: any) => `${it.shade || 'Tiêu chuẩn'} (${it.type === 'METAL' ? 'KL' : 'Sứ'})`).join(', ')
+                  : details.shade || 'Tiêu chuẩn'}
               </p>
             </div>
             <div>

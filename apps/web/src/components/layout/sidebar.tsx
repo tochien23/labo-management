@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { UserRole } from '@labo/shared';
-import { LayoutDashboard, Package, LayoutGrid, FlaskConical, Warehouse, BarChart3, Users, LogOut, X } from 'lucide-react';
+import { LayoutDashboard, Package, LayoutGrid, Building2, FlaskConical, Warehouse, BarChart3, Users, LogOut, X } from 'lucide-react';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: [UserRole.MANAGER, UserRole.TECHNICIAN, UserRole.RECEPTIONIST] },
   { href: '/orders', label: 'Đơn hàng', icon: Package, roles: [UserRole.MANAGER, UserRole.RECEPTIONIST] },
   { href: '/orders/kanban', label: 'Bảng Kanban', icon: LayoutGrid, roles: [UserRole.MANAGER, UserRole.TECHNICIAN, UserRole.RECEPTIONIST] },
+  { href: '/customers', label: 'Nha khoa đối tác', icon: Building2, roles: [UserRole.MANAGER, UserRole.RECEPTIONIST] },
   { href: '/production', label: 'Công việc KTV', icon: FlaskConical, roles: [UserRole.MANAGER, UserRole.TECHNICIAN] },
   { href: '/stock', label: 'Kho vật liệu', icon: Warehouse, roles: [UserRole.MANAGER, UserRole.TECHNICIAN] },
   { href: '/reports', label: 'Báo cáo', icon: BarChart3, roles: [UserRole.MANAGER] },

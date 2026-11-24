@@ -12,7 +12,7 @@ import { format } from 'date-fns';
 import { CheckCircle2, Clock, AlertCircle, User, ArrowLeft, Printer, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { DentalChart } from '@/components/dental/dental-chart';
-import { PageLoading } from '@/components/ui/spinner';
+import { PageLoading, Spinner } from '@/components/ui/spinner';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function OrderDetailPage() {
@@ -20,9 +20,10 @@ export default function OrderDetailPage() {
   const { user } = useAuthStore();
   const qc = useQueryClient();
 
-  // State for QC rejection modal
+  // State for QC rejection modal & updating task
   const [rejectingTaskId, setRejectingTaskId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
 
   const { data: order, isLoading } = useQuery({
     queryKey: ['order', id],
@@ -42,9 +43,12 @@ export default function OrderDetailPage() {
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: ({ taskId, status }: { taskId: string; status: TaskStatus }) =>
-      productionApi.updateTaskStatus(taskId, status),
+    mutationFn: ({ taskId, status }: { taskId: string; status: TaskStatus }) => {
+      setUpdatingTaskId(taskId);
+      return productionApi.updateTaskStatus(taskId, status);
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['order', id] }),
+    onSettled: () => setUpdatingTaskId(null),
   });
 
   const qcRejectMutation = useMutation({
@@ -118,12 +122,14 @@ export default function OrderDetailPage() {
           </div>
           <span
             className={`px-3 py-1 rounded-full text-xs font-semibold ${
-              order.type === 'METAL'
+              order.type === 'MIXED'
+                ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300'
+                : order.type === 'METAL'
                 ? 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
                 : 'bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300'
             }`}
           >
-            {order.type === 'METAL' ? 'Kim loại' : 'Không kim loại'}
+            {order.type === 'MIXED' ? 'Hỗn hợp (KL + Sứ)' : order.type === 'METAL' ? 'Kim loại' : 'Không kim loại'}
           </span>
         </div>
 
@@ -144,7 +150,11 @@ export default function OrderDetailPage() {
           </div>
           <div>
             <p className="text-xs text-gray-400 dark:text-slate-500 uppercase font-medium">Màu sứ chỉ định</p>
-            <p className="font-mono font-bold text-amber-700 dark:text-amber-400 mt-0.5">{details.shade || 'Mặc định'}</p>
+            <p className="font-mono font-bold text-amber-700 dark:text-amber-400 mt-0.5">
+              {Array.isArray(details.items) && details.items.length > 0
+                ? details.items.map((it: any) => `${it.shade || 'Mặc định'} (${it.type === 'METAL' ? 'KL' : 'Sứ'})`).join(', ')
+                : details.shade || 'Mặc định'}
+            </p>
           </div>
           <div>
             <p className="text-xs text-gray-400 dark:text-slate-500 uppercase font-medium">Hạn giao hàng</p>
@@ -166,7 +176,28 @@ export default function OrderDetailPage() {
         </div>
 
         {/* Selected teeth diagram */}
-        {teeth.length > 0 && (
+        {Array.isArray(details.items) && details.items.length > 0 ? (
+          <div className="mt-4 pt-3 border-t border-gray-100 dark:border-slate-800 space-y-4">
+            {details.items.map((item: any, idx: number) => (
+              <div key={idx} className="border border-slate-200 dark:border-slate-800 rounded-xl p-3 bg-slate-50/50 dark:bg-slate-800/40">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                    {item.type === 'METAL' ? 'Nhóm Phục hình Kim loại Co-Cr' : 'Nhóm Phục hình Toàn sứ (CAD/CAM)'}
+                  </span>
+                  <span className="text-xs font-mono font-bold text-amber-700 dark:text-amber-400">
+                    Màu: {item.shade || 'Mặc định'}
+                  </span>
+                </div>
+                <DentalChart
+                  selectedTeeth={item.teeth_numbers || []}
+                  bridges={item.bridges || []}
+                  productName={item.type === 'NON_METAL' ? 'CERCON / TOÀN SỨ' : 'KIM LOẠI CO-CR'}
+                  readOnly
+                />
+              </div>
+            ))}
+          </div>
+        ) : teeth.length > 0 ? (
           <div className="mt-4 pt-3 border-t border-gray-100 dark:border-slate-800">
             <DentalChart
               selectedTeeth={teeth}
@@ -175,7 +206,7 @@ export default function OrderDetailPage() {
               readOnly
             />
           </div>
-        )}
+        ) : null}
 
         {order.notes && (
           <div className="mt-4 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg text-xs text-slate-600 dark:text-slate-300 border border-transparent dark:border-slate-800">
@@ -297,13 +328,44 @@ export default function OrderDetailPage() {
                           status: task.status === TaskStatus.PENDING ? TaskStatus.IN_PROGRESS : TaskStatus.DONE,
                         })
                       }
-                      className={`text-xs px-3.5 py-1.5 rounded-lg font-medium text-white transition ${
+                      disabled={updateStatusMutation.isPending && updatingTaskId === task.id}
+                      className={`min-h-[40px] text-xs sm:text-sm px-4 py-2 rounded-xl font-semibold text-white transition shadow-xs flex items-center justify-center gap-1.5 active:scale-95 ${
                         task.status === TaskStatus.PENDING
                           ? 'bg-amber-500 hover:bg-amber-600'
                           : 'bg-emerald-600 hover:bg-emerald-700'
                       }`}
                     >
-                      {task.status === TaskStatus.PENDING ? 'Bắt đầu làm' : 'Hoàn thành bước'}
+                      {updateStatusMutation.isPending && updatingTaskId === task.id ? (
+                        <>
+                          <Spinner size="sm" color="text-white" />
+                          <span>Đang cập nhật...</span>
+                        </>
+                      ) : task.status === TaskStatus.PENDING ? (
+                        'Bắt đầu làm'
+                      ) : (
+                        <>
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>Hoàn thành bước</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+
+                  {/* Cho phép hoàn tác nếu bấm nhầm hoàn thành */}
+                  {canUpdate && isDone && (user?.role === UserRole.MANAGER || idx === completedCount - 1) && (
+                    <button
+                      onClick={() =>
+                        updateStatusMutation.mutate({
+                          taskId: task.id,
+                          status: TaskStatus.IN_PROGRESS,
+                        })
+                      }
+                      disabled={updateStatusMutation.isPending && updatingTaskId === task.id}
+                      className="min-h-[36px] text-xs px-3 py-1.5 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition inline-flex items-center gap-1"
+                      title="Hoàn tác trạng thái về Đang làm"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Lùi lại bước này</span>
                     </button>
                   )}
                 </div>
