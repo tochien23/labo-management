@@ -37,5 +37,6 @@ export function corsOriginValidator(
     return callback(null, true);
   }
 
-  return callback(new Error(`Origin ${origin} not allowed by CORS`), false);
+  console.warn(`[CORS] Blocked origin: ${origin}. Allowed: ${allowedOrigins.join(', ')}`);
+  return callback(null, false);
 }
