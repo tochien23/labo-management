@@ -1,0 +1,29 @@
+# render.yaml — Render Blueprint cho NestJS API
+# Hướng dẫn: Vào Render Dashboard -> New -> Blueprint -> Chọn repo GitHub này
+services:
+  - type: web
+    name: labo-management-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # Dán connection string PostgreSQL (Neon / Supabase)
+      - key: REDIS_URL
+        sync: false # Dán Redis URL (Upstash)
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_EXPIRES
+        value: 15m
+      - key: JWT_REFRESH_EXPIRES
+        value: 7d
+      - key: FRONTEND_URL
+        sync: false # Dán URL Vercel của frontend, ví dụ: https://your-app.vercel.app

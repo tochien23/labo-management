@@ -1,4 +1,4 @@
-# Root-level .dockerignore — áp dụng khi fly deploy từ thư mục gốc
+# Root-level .dockerignore — áp dụng khi build Docker từ thư mục gốc (Render / CI)
 node_modules
 apps/api/node_modules
 apps/web/node_modules

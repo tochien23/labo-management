@@ -1,6 +1,6 @@
 version: '3.9'
 # docker-compose.prod.yml — dùng cho self-host trên VPS
-# Khi deploy Fly.io + Neon + Upstash thì không cần file này
+# Khi deploy Render + Neon + Upstash thì không cần file này
 services:
   postgres:
     image: postgres:16-alpine
