@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Param, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Param, Body, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CustomersService } from './customers.service';
@@ -30,5 +30,10 @@ export class CustomersController {
   @ApiOperation({ summary: 'Cập nhật thông tin khách hàng' })
   @Patch(':id') update(@Param('id') id: string, @Body() dto: UpdateCustomerDto) {
     return this.service.update(id, dto);
+  }
+
+  @ApiOperation({ summary: 'Xóa phòng khám' })
+  @Delete(':id') remove(@Param('id') id: string) {
+    return this.service.remove(id);
   }
 }

@@ -29,6 +29,10 @@ export const customersApi = {
     const { data } = await apiClient.patch(`/customers/${id}`, payload);
     return data;
   },
+  delete: async (id: string): Promise<{ success: boolean; message: string }> => {
+    const { data } = await apiClient.delete(`/customers/${id}`);
+    return data;
+  },
   importCsv: async (csv: string): Promise<{ importedCount: number; customers: CustomerData[] }> => {
     const { data } = await apiClient.post('/customers/import-csv', { csv });
     return data;

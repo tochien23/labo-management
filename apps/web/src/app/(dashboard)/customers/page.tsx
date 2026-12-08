@@ -26,10 +26,12 @@ import {
   AlertCircle,
   Download,
   Upload,
+  Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Spinner } from '@/components/ui/spinner';
 import { format } from 'date-fns';
+import { formatDentalTeeth } from '@/lib/dental-utils';
 
 type ViewMode = 'grid' | 'table';
 type FilterStatus = 'ALL' | 'ACTIVE_ORDERS' | 'NO_ORDERS';
@@ -47,6 +49,7 @@ export default function CustomersPage() {
   // Modals state
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<CustomerData | null>(null);
+  const [deletingCustomer, setDeletingCustomer] = useState<CustomerData | null>(null);
   const [showImportModal, setShowImportModal] = useState(false);
   const [viewingOrdersCustomer, setViewingOrdersCustomer] = useState<CustomerData | null>(null);
 
@@ -417,13 +420,22 @@ export default function CustomersPage() {
                     </div>
 
                     {canManage && (
-                      <button
-                        onClick={() => setEditingCustomer(customer)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition shrink-0"
-                        title="Chỉnh sửa thông tin"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        <button
+                          onClick={() => setEditingCustomer(customer)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition"
+                          title="Chỉnh sửa thông tin"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setDeletingCustomer(customer)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+                          title="Xóa phòng khám"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     )}
                   </div>
 
@@ -546,13 +558,22 @@ export default function CustomersPage() {
                       </td>
                       <td className="px-4 py-3 text-center whitespace-nowrap">
                         {canManage && (
-                          <button
-                            onClick={() => setEditingCustomer(customer)}
-                            className="p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 transition"
-                            title="Chỉnh sửa"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              onClick={() => setEditingCustomer(customer)}
+                              className="p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition"
+                              title="Chỉnh sửa"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => setDeletingCustomer(customer)}
+                              className="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition"
+                              title="Xóa phòng khám"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -584,6 +605,19 @@ export default function CustomersPage() {
           onClose={() => setEditingCustomer(null)}
           onSuccess={() => {
             setEditingCustomer(null);
+            qc.invalidateQueries({ queryKey: ['customers'] });
+          }}
+        />
+      )}
+
+      {/* ─── Modal Xóa Nha Khoa ────────────────────────────────────── */}
+      {deletingCustomer && (
+        <ConfirmDeleteCustomerModal
+          customer={deletingCustomer}
+          orderCount={customerStatsMap[deletingCustomer.id || '']?.total || 0}
+          onClose={() => setDeletingCustomer(null)}
+          onSuccess={() => {
+            setDeletingCustomer(null);
             qc.invalidateQueries({ queryKey: ['customers'] });
           }}
         />
@@ -1015,6 +1049,7 @@ function CustomerOrdersDrawer({
           {orders.map((order: any) => {
             const details = order.product_details || {};
             const teeth = details.teeth_numbers || [];
+            const teethLabel = formatDentalTeeth(details);
             const isDone = order.status === OrderStatus.DONE;
             const isCancelled = order.status === OrderStatus.CANCELLED;
 
@@ -1049,7 +1084,7 @@ function CustomerOrdersDrawer({
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
-                  <span>Răng: {teeth.length > 0 ? teeth.join(', ') : '—'}</span>
+                  <span className="font-mono">Răng: {teethLabel || (teeth.length > 0 ? teeth.join(', ') : '—')}</span>
                   {order.deadline && (
                     <span>Hạn: {format(new Date(order.deadline), 'dd/MM/yyyy')}</span>
                   )}
@@ -1067,6 +1102,155 @@ function CustomerOrdersDrawer({
           >
             Đóng
           </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Component: Modal Xác Nhận Xóa Phòng Khám ─────────────────────────────────
+
+interface ConfirmDeleteCustomerModalProps {
+  customer: CustomerData;
+  orderCount: number;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+function ConfirmDeleteCustomerModal({
+  customer,
+  orderCount,
+  onClose,
+  onSuccess,
+}: ConfirmDeleteCustomerModalProps) {
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const deleteMutation = useMutation({
+    mutationFn: () => customersApi.delete(customer.id!),
+    onSuccess: () => {
+      onSuccess();
+    },
+    onError: (err: any) => {
+      setErrorMessage(
+        err?.response?.data?.message || err?.message || 'Có lỗi xảy ra khi xóa phòng khám'
+      );
+    },
+  });
+
+  const hasOrders = orderCount > 0;
+
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-150">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full shadow-2xl border border-gray-100 dark:border-slate-800 overflow-hidden">
+        {/* Header */}
+        <div className="p-5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
+          <div className="flex items-center gap-2.5 text-rose-600 dark:text-rose-400">
+            <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200/60 dark:border-rose-900/40">
+              <Trash2 className="w-5 h-5 text-rose-600 dark:text-rose-400" />
+            </div>
+            <h3 className="font-bold text-gray-900 dark:text-slate-100 text-base">
+              Xóa phòng khám đối tác
+            </h3>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="p-5 space-y-4">
+          {/* Customer Summary Card */}
+          <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700/60">
+            <div className="font-bold text-gray-900 dark:text-slate-100 text-sm">
+              {customer.clinic_name || customer.name}
+            </div>
+            {customer.name && customer.clinic_name && (
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Bác sĩ đại diện: {customer.name}
+              </p>
+            )}
+            {customer.phone && (
+              <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                Điện thoại: {customer.phone}
+              </p>
+            )}
+            <div className="mt-2 pt-2 border-t border-slate-200 dark:border-slate-700/60 flex items-center justify-between text-xs">
+              <span className="text-slate-500 dark:text-slate-400">Số lượng ca trong hệ thống:</span>
+              <span
+                className={`font-mono font-bold px-2 py-0.5 rounded-md ${
+                  hasOrders
+                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                    : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
+                }`}
+              >
+                {orderCount} ca
+              </span>
+            </div>
+          </div>
+
+          {/* Warning if has orders */}
+          {hasOrders ? (
+            <div className="p-3.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900/50 rounded-xl text-xs text-amber-900 dark:text-amber-200 space-y-1.5">
+              <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>Không thể xóa phòng khám này</span>
+              </div>
+              <p className="leading-relaxed">
+                Phòng khám hiện có <strong>{orderCount} ca chế tác</strong> liên kết trong hệ thống. Để bảo đảm tính toàn vẹn dữ liệu đơn hàng, đối soát công nợ và lịch sử thẻ bảo hành, hệ thống không cho phép xóa phòng khám đã phát sinh dữ liệu ca làm.
+              </p>
+            </div>
+          ) : (
+            <div className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
+              <p>
+                Bạn có chắc chắn muốn xóa phòng khám này không?
+              </p>
+              <p className="text-rose-600 dark:text-rose-400 font-medium">
+                Dữ liệu phòng khám sẽ bị xóa hoàn toàn khỏi danh bạ đối tác và không thể hoàn tác.
+              </p>
+            </div>
+          )}
+
+          {/* Mutation Error */}
+          {errorMessage && (
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900/50 rounded-xl text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="p-4 bg-gray-50 dark:bg-slate-800/40 border-t border-gray-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-xs font-semibold text-gray-700 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700 rounded-lg transition"
+          >
+            {hasOrders ? 'Đóng' : 'Hủy bỏ'}
+          </button>
+          {!hasOrders && (
+            <button
+              type="button"
+              disabled={deleteMutation.isPending}
+              onClick={() => deleteMutation.mutate()}
+              className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-lg shadow-sm transition inline-flex items-center gap-1.5"
+            >
+              {deleteMutation.isPending ? (
+                <>
+                  <Spinner size="sm" />
+                  <span>Đang xóa...</span>
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Xác nhận xóa</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>
